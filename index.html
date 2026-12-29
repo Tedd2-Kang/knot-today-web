@@ -166,6 +166,11 @@
       display: flex;
       flex-direction: column;
     }
+    .content.board-mode.board-only {
+      padding: 0;
+      height: 100vh;
+      height: 100dvh;
+    }
     .section-head {
       display: flex; align-items: center; justify-content: space-between;
       margin-bottom: 12px;
@@ -896,6 +901,7 @@
       const container = document.getElementById("content");
       if (state.tab === "board") {
         container.classList.add("board-mode");
+        if (IS_BOARD_ONLY) container.classList.add("board-only");
         if (!container.querySelector("#boardFrame")) {
           container.innerHTML = `<iframe id="boardFrame" src="tactical_board.html" style="width:100%;height:100%;flex:1;border:0;display:block;background:#0B0D10"></iframe>`;
         }
@@ -1966,7 +1972,21 @@
       initFirebaseIfConfigured();
     };
 
+    const IS_BOARD_ONLY = new URLSearchParams(window.location.search).get("mode") === "board";
+    if (IS_BOARD_ONLY) {
+      const splashEl = document.getElementById("splash");
+      if (splashEl) splashEl.remove();
+      document.getElementById("unlockScreen").classList.add("hidden");
+      document.querySelector(".topbar")?.classList.add("hidden");
+      document.getElementById("syncStatus")?.classList.add("hidden");
+      document.querySelector(".bottom-nav")?.classList.add("hidden");
+      document.getElementById("mainApp").classList.remove("hidden");
+      state.tab = "board";
+      render();
+    }
+
     window.addEventListener("load", () => {
+      if (IS_BOARD_ONLY) return;
       const splash = document.getElementById("splash");
       setTimeout(() => splash.classList.add("show"), 60);
       setTimeout(() => {

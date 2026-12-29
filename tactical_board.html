@@ -1640,8 +1640,9 @@
       }
 
       const pngDataUrl = out.toDataURL('image/png');
-      if (window.AndroidBridge && typeof window.AndroidBridge.savePngDataUrl === 'function') {
-        window.AndroidBridge.savePngDataUrl(pngDataUrl);
+      const bridge = (typeof getAndroidBridge === 'function') ? getAndroidBridge() : null;
+      if (bridge && typeof bridge.savePngDataUrl === 'function') {
+        bridge.savePngDataUrl(pngDataUrl);
       } else {
         const link = document.createElement('a');
         link.download = 'knot_today_board_v4.png';
@@ -1674,10 +1675,19 @@
     let currentBoardId = null;
     let currentBoardTitle = '';
 
+    function getAndroidBridge() {
+      try {
+        if (window.AndroidBridge) return window.AndroidBridge;
+        if (window.parent && window.parent !== window && window.parent.AndroidBridge) return window.parent.AndroidBridge;
+      } catch {}
+      return null;
+    }
+
     function getDefaultAuthorName() {
       try {
-        if (window.AndroidBridge && typeof window.AndroidBridge.getUserName === 'function') {
-          const n = window.AndroidBridge.getUserName();
+        const bridge = getAndroidBridge();
+        if (bridge && typeof bridge.getUserName === 'function') {
+          const n = bridge.getUserName();
           if (n && n.trim()) return n.trim();
         }
       } catch {}
