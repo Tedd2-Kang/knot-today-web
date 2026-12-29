@@ -58,6 +58,10 @@
       position: relative;
       overflow-x: hidden;
     }
+    @media (min-width: 768px) {
+      .app-shell.in-board { max-width: none; width: 100%; }
+      .app-shell.in-board .bottom-nav { max-width: none; }
+    }
 
     /* Splash */
     .splash {
@@ -899,7 +903,9 @@
       });
       if (clockTimer) { clearInterval(clockTimer); clockTimer = null; }
       const container = document.getElementById("content");
+      const shell = document.querySelector(".app-shell");
       if (state.tab === "board") {
+        if (shell) shell.classList.add("in-board");
         container.classList.add("board-mode");
         if (IS_BOARD_ONLY) container.classList.add("board-only");
         if (!container.querySelector("#boardFrame")) {
@@ -907,6 +913,7 @@
         }
         return;
       }
+      if (shell) shell.classList.remove("in-board");
       container.classList.remove("board-mode");
       if (state.tab === "home") renderHome(container);
       else if (state.tab === "calendar") renderCalendar(container);

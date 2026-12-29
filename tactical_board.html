@@ -348,6 +348,40 @@
     .modal-actions button.primary { background: var(--gold); color: #111; border-color: var(--gold); }
     .modal-actions button.danger { background: #991B1B; color: #fff; border-color: #EF4444; }
     .hdr-btn.gold { border-color: var(--gold); color: var(--gold); }
+    .board-stage {
+      flex: 1; min-height: 0;
+      display: flex; flex-direction: column;
+      overflow: hidden;
+    }
+    @media (min-width: 768px) {
+      .app-shell {
+        max-width: none; width: 100%;
+        border-left: none; border-right: none;
+      }
+      .board-stage {
+        flex-direction: row;
+      }
+      .board-wrap {
+        flex: 1; min-width: 0; height: 100%;
+      }
+      .drawer {
+        width: 320px; flex-shrink: 0;
+        max-height: none; height: 100%;
+        border-top: none; border-left: 1px solid var(--border);
+      }
+      .drawer.collapsed {
+        max-height: none; width: 320px;
+      }
+      .drawer.collapsed .drawer-body {
+        display: block;
+      }
+      #drawerChevron {
+        display: none;
+      }
+      .gear-grid {
+        grid-template-columns: repeat(3, 1fr);
+      }
+    }
     .board-list { max-height: 54vh; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin: 10px 0 12px; }
     .board-row {
       display: flex; align-items: center; gap: 8px; padding: 10px;
@@ -393,6 +427,7 @@
       <button class="mini-btn" id="btnClearBg">배경X</button>
     </div>
 
+    <div class="board-stage">
     <main class="board-wrap" id="boardWrap">
       <img id="bgImgEl" alt="배경 미션지" />
       <canvas id="drawCanvas"></canvas>
@@ -473,6 +508,7 @@
         <div id="paletteContent"></div>
       </div>
     </section>
+    </div>
 
   </div>
 
@@ -691,8 +727,50 @@
       t._timer = setTimeout(() => { t.style.display = 'none'; }, 1900);
     }
 
-    function resizeCanvas() {
+    let lastBoardW = 0;
+    let lastBoardH = 0;
+    let lastViewportW = window.innerWidth;
+    let lastViewportH = window.innerHeight;
+
+    function scaleBoardCoordinates(sx, sy) {
+      if (!isFinite(sx) || !isFinite(sy) || sx <= 0 || sy <= 0) return;
+      items.forEach(it => {
+        it.x *= sx;
+        it.y *= sy;
+        const el = objLayer.querySelector(`[data-id="${it.id}"]`);
+        if (el) applyItemTransform(el, it);
+      });
+      const scaleRope = (rp) => {
+        if (!rp) return;
+        (rp.nodes || []).forEach(n => {
+          if (n.kind === 'edge') { n.x *= sx; n.y *= sy; }
+        });
+        (rp.bends || []).forEach(b => {
+          if (b) { b.dx *= sx; b.dy *= sy; }
+        });
+      };
+      ropes.forEach(scaleRope);
+      scaleRope(activeChain);
+      strokes.forEach(s => (s.pts || []).forEach(p => { p.x *= sx; p.y *= sy; }));
+      if (activeStroke && activeStroke.pts) {
+        activeStroke.pts.forEach(p => { p.x *= sx; p.y *= sy; });
+      }
+    }
+
+    function resizeCanvas(allowCoordScale = false) {
       const rect = boardWrap.getBoundingClientRect();
+      if (rect.width < 2 || rect.height < 2) return;
+      if (allowCoordScale && lastBoardW > 0 && lastBoardH > 0) {
+        const vwChanged = Math.abs(window.innerWidth - lastViewportW) > 1 || Math.abs(window.innerHeight - lastViewportH) > 1;
+        if (vwChanged && (Math.abs(rect.width - lastBoardW) > 1 || Math.abs(rect.height - lastBoardH) > 1)) {
+          scaleBoardCoordinates(rect.width / lastBoardW, rect.height / lastBoardH);
+        }
+      }
+      lastBoardW = rect.width;
+      lastBoardH = rect.height;
+      lastViewportW = window.innerWidth;
+      lastViewportH = window.innerHeight;
+
       const dpr = window.devicePixelRatio || 1;
       canvas.width = Math.max(1, Math.floor(rect.width * dpr));
       canvas.height = Math.max(1, Math.floor(rect.height * dpr));
@@ -700,7 +778,10 @@
       renderStrokes();
       renderRopes();
     }
-    window.addEventListener('resize', resizeCanvas);
+    window.addEventListener('resize', () => resizeCanvas(true));
+    if (typeof ResizeObserver !== 'undefined') {
+      new ResizeObserver(() => resizeCanvas(true)).observe(boardWrap);
+    }
 
     // Freehand drawings
     function renderStrokes() {
